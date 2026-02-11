@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Contact - Enjoy média{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <h1 class="mb-4">Contactez-nous</h1>
+            <p class="lead">Vous avez une question, une suggestion ou souhaitez collaborer ? N'hésitez pas à nous contacter.</p>
+            <form>
+                <div class="mb-3">
+                    <label for="name" class="form-label">Nom</label>
+                    <input type="text" class="form-control" id="name" required>
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="email" required>
+                </div>
+                <div class="mb-3">
+                    <label for="message" class="form-label">Message</label>
+                    <textarea class="form-control" id="message" rows="5" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Envoyer</button>
+            </form>
+            <h3 class="mt-5">Informations</h3>
+            <p>Email : contact@enjoymedia.com</p>
+            <p>Téléphone : +33 1 23 45 67 89</p>
+            <p>Adresse : 123 Rue de la Presse, Paris, France</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

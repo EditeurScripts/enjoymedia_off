@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Statistiques Articles - Admin{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1>Statistiques des Articles</h1>
+    <a href="{{ url_for('admin') }}" class="btn btn-secondary mb-3">Retour à l'admin</a>
+    
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th><a href="{{ url_for('stats_articles', sort='title', order='asc' if order == 'desc' else 'desc') }}">Titre {{ '↑' if sort == 'title' and order == 'asc' else '↓' if sort == 'title' and order == 'desc' else '' }}</a></th>
+                <th><a href="{{ url_for('stats_articles', sort='date', order='asc' if order == 'desc' else 'desc') }}">Date de publication {{ '↑' if sort == 'date' and order == 'asc' else '↓' if sort == 'date' and order == 'desc' else '' }}</a></th>
+                <th><a href="{{ url_for('stats_articles', sort='unique_views', order='asc' if order == 'desc' else 'desc') }}">Vues uniques {{ '↑' if sort == 'unique_views' and order == 'asc' else '↓' if sort == 'unique_views' and order == 'desc' else '' }}</a></th>
+                <th><a href="{{ url_for('stats_articles', sort='likes', order='asc' if order == 'desc' else 'desc') }}">J'aime {{ '↑' if sort == 'likes' and order == 'asc' else '↓' if sort == 'likes' and order == 'desc' else '' }}</a></th>
+                <th><a href="{{ url_for('stats_articles', sort='dislikes', order='asc' if order == 'desc' else 'desc') }}">J'aime pas {{ '↑' if sort == 'dislikes' and order == 'asc' else '↓' if sort == 'dislikes' and order == 'desc' else '' }}</a></th>
+                <th><a href="{{ url_for('stats_articles', sort='comments', order='asc' if order == 'desc' else 'desc') }}">Commentaires {{ '↑' if sort == 'comments' and order == 'asc' else '↓' if sort == 'comments' and order == 'desc' else '' }}</a></th>
+                <th><a href="{{ url_for('stats_articles', sort='shares', order='asc' if order == 'desc' else 'desc') }}">Partages {{ '↑' if sort == 'shares' and order == 'asc' else '↓' if sort == 'shares' and order == 'desc' else '' }}</a></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in posts_with_stats %}
+            <tr>
+                <td><a href="{{ url_for('article', slug=item.post.slug) }}">{{ item.post.titre }}</a></td>
+                <td>{{ item.post.date_publication.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td>{{ item.unique_views }}</td>
+                <td>{{ item.likes }}</td>
+                <td>{{ item.dislikes }}</td>
+                <td>{{ item.comments }}</td>
+                <td>{{ item.shares }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <!-- Pagination -->
+    <nav aria-label="Pagination">
+        <ul class="pagination">
+            {% if posts.has_prev %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('stats_articles', page=posts.prev_num, sort=sort, order=order) }}">Précédent</a></li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">Précédent</span></li>
+            {% endif %}
+            
+            {% for page_num in posts.iter_pages() %}
+                {% if page_num %}
+                    {% if page_num == posts.page %}
+                    <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                    {% else %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('stats_articles', page=page_num, sort=sort, order=order) }}">{{ page_num }}</a></li>
+                    {% endif %}
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if posts.has_next %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('stats_articles', page=posts.next_num, sort=sort, order=order) }}">Suivant</a></li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">Suivant</span></li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endblock %}

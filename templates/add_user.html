@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Ajouter un utilisateur - Enjoy média{% endblock %}
+
+{% block content %}
+<h2>Ajouter un utilisateur</h2>
+<form method="POST" enctype="multipart/form-data">
+    <div class="mb-3">
+        <label for="username" class="form-label">Nom d'utilisateur</label>
+        <input type="text" class="form-control" id="username" name="username" required>
+    </div>
+    <div class="mb-3">
+        <label for="password" class="form-label">Mot de passe</label>
+        <input type="password" class="form-control" id="password" name="password" required>
+    </div>
+    <div class="mb-3">
+        <label for="nom" class="form-label">Nom</label>
+        <input type="text" class="form-control" id="nom" name="nom">
+    </div>
+    <div class="mb-3">
+        <label for="prenom" class="form-label">Prénom</label>
+        <input type="text" class="form-control" id="prenom" name="prenom">
+    </div>
+    <div class="mb-3">
+        <label for="bio" class="form-label">Bio</label>
+        <textarea class="form-control" id="bio" name="bio" rows="3"></textarea>
+    </div>
+    <div class="mb-3">
+        <label for="instagram" class="form-label">Instagram</label>
+        <input type="url" class="form-control" id="instagram" name="instagram" placeholder="https://instagram.com/username">
+    </div>
+    <div class="mb-3">
+        <label for="twitter" class="form-label">Twitter</label>
+        <input type="url" class="form-control" id="twitter" name="twitter" placeholder="https://twitter.com/username">
+    </div>
+    <div class="mb-3">
+        <label for="facebook" class="form-label">Facebook</label>
+        <input type="url" class="form-control" id="facebook" name="facebook" placeholder="https://facebook.com/username">
+    </div>
+    <div class="mb-3">
+        <label for="linkedin" class="form-label">LinkedIn</label>
+        <input type="url" class="form-control" id="linkedin" name="linkedin" placeholder="https://linkedin.com/in/username">
+    </div>
+    <div class="mb-3">
+        <label for="photo_file" class="form-label">Uploader une photo de profil</label>
+        <input type="file" class="form-control" id="photo_file" name="photo_file" accept="image/*">
+    </div>
+    <button type="submit" class="btn btn-primary">Ajouter</button>
+    <a href="{{ url_for('manage_users') }}" class="btn btn-secondary">Annuler</a>
+</form>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}People - Enjoy média{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1>Biographie</h1>
+    <p>Découvrez les biographies de vos stars préférées.</p>
+    <div class="mb-4">
+        <input type="text" id="search-input" class="form-control" placeholder="Rechercher dans les biographies...">
+    </div>
+    <div class="row" id="people-container">
+        {% for person in persons %}
+        <div class="col-md-4 mb-4 person-card" data-name="{{ person.prenom }} {{ person.nom }}" data-profession="{{ person.profession or '' }}" data-bio="{{ person.bio or '' }}">
+            <div class="card h-100">
+                {% if person.photo %}
+                <img src="/static/{{ person.photo }}" class="card-img-top" alt="{{ person.prenom }} {{ person.nom }}">
+                {% endif %}
+                <div class="card-body">
+                    <h5 class="card-title">{{ person.prenom }} {{ person.nom }}</h5>
+                    {% if person.profession %}
+                    <p class="card-text">{{ person.profession }}</p>
+                    {% endif %}
+                    <a href="{{ url_for('person', slug=person.slug) }}" class="btn btn-primary">Voir la bio</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+document.getElementById('search-input').addEventListener('input', function() {
+    const query = this.value.toLowerCase();
+    const cards = document.querySelectorAll('.person-card');
+    cards.forEach(card => {
+        const name = card.getAttribute('data-name').toLowerCase();
+        const profession = card.getAttribute('data-profession').toLowerCase();
+        const bio = card.getAttribute('data-bio').toLowerCase();
+        if (name.includes(query) || profession.includes(query) || bio.includes(query)) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+});
+</script>
+{% endblock %}

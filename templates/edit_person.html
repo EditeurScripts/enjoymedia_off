@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Modifier une personne - Admin{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1>Modifier une personne</h1>
+    <form method="post" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label for="nom" class="form-label">Nom</label>
+            <input type="text" class="form-control" id="nom" name="nom" value="{{ person.nom }}" required>
+        </div>
+        <div class="mb-3">
+            <label for="prenom" class="form-label">Prénom</label>
+            <input type="text" class="form-control" id="prenom" name="prenom" value="{{ person.prenom }}" required>
+        </div>
+        <div class="mb-3">
+            <label for="profession" class="form-label">Profession</label>
+            <input type="text" class="form-control" id="profession" name="profession" value="{{ person.profession }}">
+        </div>
+        <div class="mb-3">
+            <label for="date_naissance" class="form-label">Date de naissance</label>
+            <input type="date" class="form-control" id="date_naissance" name="date_naissance" value="{{ person.date_naissance.strftime('%Y-%m-%d') if person.date_naissance else '' }}">
+        </div>
+        <div class="mb-3">
+            <label for="nationalite" class="form-label">Nationalité</label>
+            <input type="text" class="form-control" id="nationalite" name="nationalite" value="{{ person.nationalite }}">
+        </div>
+        <div class="mb-3">
+            <label for="bio" class="form-label">Biographie</label>
+            <textarea class="form-control" id="bio" name="bio" rows="5">{{ person.bio }}</textarea>
+        </div>
+        <div class="mb-3">
+            <label for="photo_file" class="form-label">Photo (laisser vide pour garder l'actuelle)</label>
+            <input type="file" class="form-control" id="photo_file" name="photo_file">
+        </div>
+        <button type="submit" class="btn btn-primary">Modifier</button>
+        <a href="{{ url_for('manage_people') }}" class="btn btn-secondary">Annuler</a>
+    </form>
+</div>
+{% endblock %}

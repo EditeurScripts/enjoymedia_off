@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Ajouter une personne - Admin{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1>Ajouter une personne</h1>
+    <form method="post" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label for="nom" class="form-label">Nom</label>
+            <input type="text" class="form-control" id="nom" name="nom" required>
+        </div>
+        <div class="mb-3">
+            <label for="prenom" class="form-label">Prénom</label>
+            <input type="text" class="form-control" id="prenom" name="prenom" required>
+        </div>
+        <div class="mb-3">
+            <label for="profession" class="form-label">Profession</label>
+            <input type="text" class="form-control" id="profession" name="profession">
+        </div>
+        <div class="mb-3">
+            <label for="date_naissance" class="form-label">Date de naissance</label>
+            <input type="date" class="form-control" id="date_naissance" name="date_naissance">
+        </div>
+        <div class="mb-3">
+            <label for="nationalite" class="form-label">Nationalité</label>
+            <input type="text" class="form-control" id="nationalite" name="nationalite">
+        </div>
+        <div class="mb-3">
+            <label for="bio" class="form-label">Biographie</label>
+            <textarea class="form-control" id="bio" name="bio" rows="5"></textarea>
+        </div>
+        <div class="mb-3">
+            <label for="photo_file" class="form-label">Photo</label>
+            <input type="file" class="form-control" id="photo_file" name="photo_file">
+        </div>
+        <button type="submit" class="btn btn-primary">Ajouter</button>
+        <a href="{{ url_for('manage_people') }}" class="btn btn-secondary">Annuler</a>
+    </form>
+</div>
+{% endblock %}

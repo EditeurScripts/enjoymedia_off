@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Accueil - Enjoy média{% endblock %}
+
+{% block content %}
+{% if hero_post %}
+<div class="hero-section mb-5">
+    <div class="row">
+        <div class="col-md-6">
+            <img src="/static/{{ hero_post.image_url }}" alt="{{ hero_post.titre }}" class="img-fluid">
+        </div>
+        <div class="col-md-6 d-flex align-items-center">
+            <div>
+                <span class="badge bg-primary mb-2">{{ hero_post.categorie }}</span>
+                <h1 class="display-4 fw-bold">{{ hero_post.titre }}</h1>
+                <p class="lead">{{ hero_post.contenu|striptags|truncate(200) }}</p>
+                <a href="{{ url_for('article', slug=hero_post.slug) }}" class="btn btn-primary">Lire la suite</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+    {% for post in other_posts %}
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            {% if post.image_url %}
+            <img src="/static/{{ post.image_url }}" class="card-img-top" alt="{{ post.titre }}">
+            {% endif %}
+            <div class="card-body">
+                <span class="badge bg-primary mb-2">{{ post.categorie }}</span>
+                <h5 class="card-title fw-bold">{{ post.titre }}</h5>
+                <p class="card-text">{{ post.contenu|striptags|truncate(100) }}</p>
+                <a href="{{ url_for('article', slug=post.slug) }}" class="btn btn-primary">Lire plus</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if pagination %}
+<nav aria-label="Pagination des articles">
+    <ul class="pagination justify-content-center">
+        {% if pagination.has_prev %}
+        <li class="page-item"><a class="page-link" href="{{ url_for('index', page=pagination.prev_num) }}">Précédent</a></li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Précédent</span></li>
+        {% endif %}
+        {% for page_num in pagination.iter_pages() %}
+        {% if page_num %}
+        {% if page_num == pagination.page %}
+        <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+        {% else %}
+        <li class="page-item"><a class="page-link" href="{{ url_for('index', page=page_num) }}">{{ page_num }}</a></li>
+        {% endif %}
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">...</span></li>
+        {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <li class="page-item"><a class="page-link" href="{{ url_for('index', page=pagination.next_num) }}">Suivant</a></li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Suivant</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% endblock %}

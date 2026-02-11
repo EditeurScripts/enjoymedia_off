@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}{{ person.prenom }} {{ person.nom }} - Enjoy média{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-4">
+            {% if person.photo %}
+            <img src="/static/{{ person.photo }}" alt="{{ person.prenom }} {{ person.nom }}" class="img-fluid rounded">
+            {% endif %}
+        </div>
+        <div class="col-md-8">
+            <h1>{{ person.prenom }} {{ person.nom }}</h1>
+            {% if person.profession %}
+            <p class="lead">{{ person.profession }}</p>
+            {% endif %}
+            {% if person.date_naissance %}
+            <p><strong>Date de naissance :</strong> {{ person.date_naissance.strftime('%d/%m/%Y') }}</p>
+            {% endif %}
+            {% if person.nationalite %}
+            <p><strong>Nationalité :</strong> {{ person.nationalite }}</p>
+            {% endif %}
+            {% if person.bio %}
+            <h3>Biographie</h3>
+            <p>{{ person.bio }}</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

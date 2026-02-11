@@ -1,0 +1,70 @@
+/* Styles personnalisés pour le magazine */
+
+body {
+    font-family: 'Arial', sans-serif;
+    color: #000;
+    background-color: #fff;
+}
+
+header h1 {
+    color: #e6007e;
+    font-weight: 800;
+}
+
+.navbar-nav .nav-link {
+    color: #000 !important;
+}
+
+.navbar-nav .nav-link:hover {
+    color: #e6007e !important;
+}
+
+.badge {
+    background-color: #e6007e !important;
+}
+
+.btn-primary {
+    background-color: #e6007e;
+    border-color: #e6007e;
+}
+
+.btn-primary:hover {
+    background-color: #d1006d;
+    border-color: #d1006d;
+}
+
+.hero-section h1 {
+    font-weight: 800;
+    text-transform: uppercase;
+    border-top: 5px solid #e6007e;
+    padding-top: 10px;
+}
+
+.card-title {
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.display-4 {
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .hero-section .row {
+        flex-direction: column;
+    }
+    .hero-section .col-md-6 {
+        text-align: center;
+    }
+}
+
+/* Supprimer le soulignement des liens */
+a {
+    text-decoration: none !important;
+}
+
+a:hover {
+    text-decoration: none !important;
+}

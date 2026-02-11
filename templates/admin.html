@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+
+{% block title %}Administration - Enjoy média{% endblock %}
+
+{% block content %}
+<script>
+let isCodeView = false;
+
+function execCommand(command, value = null) {
+    if (!isCodeView) {
+        document.execCommand(command, false, value);
+        document.getElementById('contenu-editor').focus();
+    }
+}
+
+function toggleCodeView(button) {
+    console.log('Toggle code view called');
+    const container = button.closest('.editor-container');
+    const editor = container.querySelector('#contenu-editor');
+    const textarea = container.querySelector('#contenu-textarea');
+
+    console.log('Container:', container, 'Editor:', editor, 'Textarea:', textarea);
+
+    if (isCodeView) {
+        // Switch to visual
+        editor.innerHTML = textarea.value;
+        editor.style.display = 'block';
+        textarea.style.display = 'none';
+        button.innerHTML = '<i class="fas fa-code"></i> Code';
+        isCodeView = false;
+    } else {
+        // Switch to code
+        textarea.value = editor.innerHTML;
+        editor.style.display = 'none';
+        textarea.style.display = 'block';
+        button.innerHTML = '<i class="fas fa-eye"></i> Visuel';
+        isCodeView = true;
+    }
+}
+
+document.addEventListener('submit', function(e) {
+    const editor = document.getElementById('contenu-editor');
+    const textarea = document.getElementById('contenu-textarea');
+    const hidden = document.getElementById('contenu');
+    if (isCodeView) {
+        hidden.value = textarea.value;
+    } else {
+        hidden.value = editor.innerHTML;
+    }
+});
+
+// Auto-fill fields on paste in code mode
+document.addEventListener('DOMContentLoaded', function() {
+    const textarea = document.getElementById('contenu-textarea');
+    if (textarea) {
+        textarea.addEventListener('paste', function(e) {
+            setTimeout(() => {
+                let html = e.target.value;
+                // Extract title
+                const titleMatch = html.match(/<title>(.*?)<\/title>/i) || html.match(/<h1[^>]*>(.*?)<\/h1>/i);
+                if (titleMatch && titleMatch[1]) {
+                    document.getElementById('titre').value = titleMatch[1].trim();
+                }
+                // Extract description
+                const descMatch = html.match(/<meta[^>]*name="description"[^>]*content="([^"]*)"/i);
+                if (descMatch && descMatch[1]) {
+                    document.getElementById('description').value = descMatch[1].trim();
+                }
+                // Extract keywords
+                const keyMatch = html.match(/<meta[^>]*name="keywords"[^>]*content="([^"]*)"/i);
+                if (keyMatch && keyMatch[1]) {
+                    document.getElementById('keywords').value = keyMatch[1].trim();
+                }
+                // Remove <head> section
+                html = html.replace(/<head[^>]*>[\s\S]*?<\/head>/gi, '');
+                // Remove DOCTYPE, html, body tags
+                html = html.replace(/<!DOCTYPE[^>]*>/gi, '');
+                html = html.replace(/<html[^>]*>/gi, '');
+                html = html.replace(/<\/html>/gi, '');
+                html = html.replace(/<body[^>]*>/gi, '');
+                html = html.replace(/<\/body>/gi, '');
+                // Remove first h1 if at the top
+                html = html.replace(/^(\s*<h1[^>]*>[\s\S]*?<\/h1>)/i, '');
+                html = html.trim();
+                e.target.value = html;
+            }, 0);
+        });
+    }
+
+    // Set default to code view
+    {% if post %}
+    const button = document.querySelector('.editor-container button[id="toggle-code"]');
+    if (button) {
+        toggleCodeView(button);
+    }
+    {% endif %}
+
+    // For modal
+    const addModal = document.getElementById('addArticleModal');
+    if (addModal) {
+        addModal.addEventListener('shown.bs.modal', function () {
+            const modalButton = addModal.querySelector('button[id="toggle-code"]');
+            if (modalButton) toggleCodeView(modalButton);
+        });
+    }
+});
+</script>
+<h2>Tableau de bord - Enjoy média</h2>
+<p><a href="{{ url_for('logout') }}" class="btn btn-secondary">Se déconnecter</a> <a href="{{ url_for('manage_users') }}" class="btn btn-info">Gestion des utilisateurs</a> <a href="{{ url_for('manage_comments') }}" class="btn btn-warning">Gestion des commentaires</a> <a href="{{ url_for('manage_people') }}" class="btn btn-success">Gestion des personnes</a> <a href="{{ url_for('stats') }}" class="btn btn-primary">Statistiques</a> <a href="{{ url_for('stats_articles') }}" class="btn btn-dark">Stats Articles</a></p>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center bg-primary text-white">
+            <div class="card-body">
+                <h5 class="card-title">Total Articles</h5>
+                <p class="card-text display-4">{{ posts|length }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-success text-white">
+            <div class="card-body">
+                <h5 class="card-title">Articles Mode</h5>
+                <p class="card-text display-4">{{ posts|selectattr('categorie', 'equalto', 'Mode')|list|length }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-warning text-white">
+            <div class="card-body">
+                <h5 class="card-title">Articles People</h5>
+                <p class="card-text display-4">{{ posts|selectattr('categorie', 'equalto', 'People')|list|length }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-info text-white">
+            <div class="card-body">
+                <h5 class="card-title">Articles Divertissement</h5>
+                <p class="card-text display-4">{{ posts|selectattr('categorie', 'equalto', 'Divertissement')|list|length }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if post %}
+<h3>Modifier l'article</h3>
+<form method="post" enctype="multipart/form-data">
+    <div class="mb-3">
+        <label for="titre" class="form-label">Titre</label>
+        <input type="text" class="form-control" id="titre" name="titre" value="{{ post.titre }}" required>
+    </div>
+    <div class="mb-3">
+        <label for="categorie" class="form-label">Catégorie</label>
+        <select class="form-select" id="categorie" name="categorie" required>
+            <option value="Mode" {% if post.categorie == 'Mode' %}selected{% endif %}>Mode</option>
+            <option value="People" {% if post.categorie == 'People' %}selected{% endif %}>People</option>
+            <option value="Divertissement" {% if post.categorie == 'Divertissement' %}selected{% endif %}>Divertissement</option>
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="auteur" class="form-label">Auteur</label>
+        <input type="text" class="form-control" id="auteur" name="auteur" value="{% if post.auteur %}{{ post.auteur.prenom }} {{ post.auteur.nom }}{% else %}{% if current_user.prenom or current_user.nom %}{{ current_user.prenom }} {{ current_user.nom }}{% else %}{{ current_user.username }}{% endif %}{% endif %}" readonly>
+    </div>
+    <div class="mb-3">
+        <label for="contenu" class="form-label">Contenu (HTML)</label>
+        <div class="editor-container">
+            <div class="toolbar mb-2">
+                <button type="button" onclick="execCommand('bold')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-bold"></i></button>
+                <button type="button" onclick="execCommand('italic')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-italic"></i></button>
+                <button type="button" onclick="execCommand('underline')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-underline"></i></button>
+                <button type="button" onclick="execCommand('insertUnorderedList')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-list-ul"></i></button>
+                <button type="button" onclick="execCommand('insertOrderedList')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-list-ol"></i></button>
+                <button type="button" onclick="execCommand('createLink', prompt('URL:'))" class="btn btn-sm btn-outline-secondary"><i class="fas fa-link"></i></button>
+                <button type="button" id="toggle-code" onclick="toggleCodeView()" class="btn btn-sm btn-outline-secondary"><i class="fas fa-code"></i> Code</button>
+            </div>
+            <div id="editor-container">
+                <div id="contenu-editor" contenteditable="true" style="height: 300px; border: 1px solid #ccc; padding: 10px; overflow-y: auto;">{{ post.contenu|safe }}</div>
+                <textarea id="contenu-textarea" style="height: 300px; border: 1px solid #ccc; padding: 10px; display: none; width: 100%; font-family: monospace;" rows="15"></textarea>
+            </div>
+            <input type="hidden" name="contenu" id="contenu">
+        </div>
+    </div>
+    <div class="mb-3">
+        <label for="image_file" class="form-label">Uploader une image</label>
+        <input type="file" class="form-control" id="image_file" name="image_file" accept="image/*">
+    </div>
+    <div class="mb-3">
+        <label for="description" class="form-label">Description (pour SEO)</label>
+        <input type="text" class="form-control" id="description" name="description" value="{{ post.description }}" maxlength="300">
+    </div>
+    <div class="mb-3">
+        <label for="people" class="form-label">Personnes mentionnées (existantes)</label>
+        <select multiple class="form-select" id="people" name="people">
+            {% for person in persons %}
+            <option value="{{ person.id }}" {% if post and person in post.people %}selected{% endif %}>{{ person.prenom }} {{ person.nom }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="new_people" class="form-label">Ajouter de nouvelles personnes (séparées par des virgules)</label>
+        <input type="text" class="form-control" id="new_people" name="new_people" placeholder="Ex: Jean Dupont, Marie Curie">
+    </div>
+    <div class="mb-3">
+        <label for="tags" class="form-label">Tags (séparés par des virgules)</label>
+        <input type="text" class="form-control" id="tags" name="tags" value="{% if post.tags %}{{ post.tags|map(attribute='name')|join(', ') }}{% endif %}" placeholder="Ex: fashion, celebrity, news">
+    </div>
+    <button type="submit" class="btn btn-primary">Modifier l'article</button>
+</form>
+{% else %}
+<div class="mb-4">
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addArticleModal">
+        Ajouter un nouvel article
+    </button>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="addArticleModal" tabindex="-1" aria-labelledby="addArticleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addArticleModalLabel">Ajouter un nouvel article</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="titre" class="form-label">Titre</label>
+                        <input type="text" class="form-control" id="titre" name="titre" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="categorie" class="form-label">Catégorie</label>
+                        <select class="form-select" id="categorie" name="categorie" required>
+                            <option value="Mode">Mode</option>
+                            <option value="People">People</option>
+                            <option value="Divertissement">Divertissement</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="auteur" class="form-label">Auteur</label>
+                        <input type="text" class="form-control" id="auteur" name="auteur" value="{% if current_user.prenom or current_user.nom %}{{ current_user.prenom }} {{ current_user.nom }}{% else %}{{ current_user.username }}{% endif %}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="date_publication" class="form-label">Date de publication</label>
+                        <input type="text" class="form-control" id="date_publication" name="date_publication" value="{{ datetime_now.strftime('%d/%m/%Y à %H:%M') }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contenu" class="form-label">Contenu (HTML)</label>
+                        <div class="editor-container">
+                            <div class="toolbar mb-2">
+                                <button type="button" onclick="execCommand('bold')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-bold"></i></button>
+                                <button type="button" onclick="execCommand('italic')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-italic"></i></button>
+                                <button type="button" onclick="execCommand('underline')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-underline"></i></button>
+                                <button type="button" onclick="execCommand('insertUnorderedList')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-list-ul"></i></button>
+                                <button type="button" onclick="execCommand('insertOrderedList')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-list-ol"></i></button>
+                                <button type="button" onclick="execCommand('createLink', prompt('URL:'))" class="btn btn-sm btn-outline-secondary"><i class="fas fa-link"></i></button>
+                                <button type="button" id="toggle-code" onclick="toggleCodeView(this)" class="btn btn-sm btn-outline-secondary"><i class="fas fa-code"></i> Code</button>
+                            </div>
+                            <div id="editor-container">
+                                <div id="contenu-editor" contenteditable="true" style="height: 300px; border: 1px solid #ccc; padding: 10px; overflow-y: auto;"></div>
+                                <textarea id="contenu-textarea" style="height: 300px; border: 1px solid #ccc; padding: 10px; display: none; width: 100%; font-family: monospace;" rows="15"></textarea>
+                            </div>
+                            <input type="hidden" name="contenu" id="contenu">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="image_file" class="form-label">Uploader une image</label>
+                        <input type="file" class="form-control" id="image_file" name="image_file" accept="image/*">
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description (pour SEO)</label>
+                        <input type="text" class="form-control" id="description" name="description" maxlength="300">
+                    </div>
+                    <div class="mb-3">
+                        <label for="keywords" class="form-label">Mots clés (séparés par des virgules)</label>
+                        <input type="text" class="form-control" id="keywords" name="keywords" maxlength="200">
+                    </div>
+                    <div class="mb-3">
+                        <label for="people" class="form-label">Personnes mentionnées (existantes)</label>
+                        <select multiple class="form-select" id="people" name="people">
+                            {% for person in persons %}
+                            <option value="{{ person.id }}">{{ person.prenom }} {{ person.nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_people" class="form-label">Ajouter de nouvelles personnes (séparées par des virgules)</label>
+                        <input type="text" class="form-control" id="new_people" name="new_people" placeholder="Ex: Jean Dupont, Marie Curie">
+                    </div>
+                    <div class="mb-3">
+                        <label for="tags" class="form-label">Tags (séparés par des virgules)</label>
+                        <input type="text" class="form-control" id="tags" name="tags" placeholder="Ex: fashion, celebrity, news">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Ajouter l'article</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h3>Articles récents</h3>
+        <ul class="list-group">
+            {% for post in posts[:5] %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                {{ post.titre }}
+                <div>
+                    <a href="{{ url_for('edit_post', id=post.id) }}" class="btn btn-sm btn-warning">Modifier</a>
+                    <a href="{{ url_for('delete_post', id=post.id) }}" class="btn btn-sm btn-danger">Supprimer</a>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if posts|length > 5 %}
+        <p class="mt-2"><a href="#all-articles">Voir tous les articles</a></p>
+        {% endif %}
+    </div>
+</div>
+
+<h3 id="all-articles">Tous les articles</h3>
+<ul class="list-group">
+    {% for post in posts %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+        {{ post.titre }}
+        <div>
+            <a href="{{ url_for('edit_post', id=post.id) }}" class="btn btn-sm btn-warning">Modifier</a>
+            <a href="{{ url_for('delete_post', id=post.id) }}" class="btn btn-sm btn-danger">Supprimer</a>
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}

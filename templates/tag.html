@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Tag: {{ tag.name }} - Enjoy média{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Accueil</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('tags') }}">Tags</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ tag.name }}</li>
+        </ol>
+    </nav>
+
+    <h1>Articles avec le tag "{{ tag.name }}"</h1>
+    <p>{{ posts|length }} article{% if posts|length > 1 %}s{% endif %} trouvé{% if posts|length > 1 %}s{% endif %}</p>
+
+    <div class="row">
+        {% for post in posts %}
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                {% if post.image_url %}
+                <img src="/static/{{ post.image_url }}" class="card-img-top" alt="{{ post.titre }}">
+                {% endif %}
+                <div class="card-body">
+                    <span class="badge bg-primary mb-2">{{ post.categorie }}</span>
+                    <h5 class="card-title">
+                        <a href="{{ url_for('article', slug=post.slug) }}" class="text-decoration-none">{{ post.titre }}</a>
+                    </h5>
+                    <p class="card-text text-muted small">
+                        Par : {% if post.auteur.prenom or post.auteur.nom %}{{ post.auteur.prenom }} {{ post.auteur.nom }}{% else %}{{ post.auteur.username }}{% endif %} | 
+                        {{ post.date_publication.strftime('%d/%m/%Y') }}
+                    </p>
+                    {% if post.tags %}
+                    <div class="mt-2">
+                        {% for tag_item in post.tags %}
+                        <a href="{{ url_for('tag', slug=tag_item.slug) }}" class="badge bg-info me-1">{{ tag_item.name }}</a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

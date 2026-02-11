@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Recherche - Enjoy média{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="mb-4">Résultats de recherche</h1>
+    {% if query %}
+    <p class="text-muted">Résultats pour "<strong>{{ query }}</strong>"</p>
+    {% endif %}
+    {% if posts %}
+    <div class="row">
+        {% for post in posts %}
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                {% if post.image_url %}
+                <img src="/static/{{ post.image_url }}" class="card-img-top" alt="{{ post.titre }}">
+                {% endif %}
+                <div class="card-body">
+                    <span class="badge bg-primary mb-2">{{ post.categorie }}</span>
+                    <h5 class="card-title fw-bold">{{ post.titre }}</h5>
+                    <p class="card-text">{{ post.contenu|striptags|truncate(100) }}</p>
+                    <a href="{{ url_for('article', slug=post.slug) }}" class="btn btn-primary">Lire plus</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p>Aucun article trouvé pour votre recherche.</p>
+    {% endif %}
+</div>
+{% endblock %}
