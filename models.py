@@ -23,6 +23,7 @@ class User(UserMixin, db.Model):
     facebook = db.Column(db.String(200), nullable=True)
     linkedin = db.Column(db.String(200), nullable=True)
     photo_profil = db.Column(db.String(500), nullable=True)
+    is_admin = db.Column(db.Boolean, default=False, nullable=False)
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -54,8 +55,11 @@ class Comment(db.Model):
     contenu = db.Column(db.Text, nullable=False)
     date_publication = db.Column(db.DateTime, default=datetime.utcnow)
     post_id = db.Column(db.Integer, db.ForeignKey('post.id'), nullable=False)
+    parent_id = db.Column(db.Integer, db.ForeignKey('comment.id'), nullable=True)  # Pour les commentaires imbriqués
+    is_approved = db.Column(db.Boolean, default=True)  # Par défaut approuvé, peut être changé pour modération
 
     post = db.relationship('Post', backref='comments')
+    parent = db.relationship('Comment', remote_side=[id], backref='replies')
 
     def __repr__(self):
         return f'<Comment by {self.auteur_nom}>'
@@ -140,3 +144,30 @@ class Person(db.Model):
 
     def __repr__(self):
         return f'<Person {self.prenom} {self.nom}>'
+
+class Notification(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    type = db.Column(db.String(50), nullable=False)  # 'comment', 'like', 'share', etc.
+    is_read = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    related_post_id = db.Column(db.Integer, db.ForeignKey('post.id'), nullable=True)
+
+    user = db.relationship('User', backref='notifications')
+    post = db.relationship('Post', backref='notifications')
+
+    def __repr__(self):
+        return f'<Notification {self.type} for {self.user_id}>'
+
+class Favorite(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    post_id = db.Column(db.Integer, db.ForeignKey('post.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    user = db.relationship('User', backref='favorites')
+    post = db.relationship('Post', backref='favorites')
+
+    def __repr__(self):
+        return f'<Favorite user:{self.user_id} post:{self.post_id}>'

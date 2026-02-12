@@ -13,18 +13,30 @@
                 <th>Contenu</th>
                 <th>Article</th>
                 <th>Date</th>
+                <th>Statut</th>
                 <th>Actions</th>
             </tr>
         </thead>
         <tbody>
             {% for comment in comments %}
-            <tr>
+            <tr class="{% if not comment.is_approved %}table-warning{% endif %}">
                 <td>{{ comment.id }}</td>
                 <td>{{ comment.auteur_nom }}</td>
                 <td>{{ comment.contenu[:50] }}...</td>
                 <td><a href="{{ url_for('article', slug=comment.post.slug) }}">{{ comment.post.titre }}</a></td>
                 <td>{{ comment.date_publication.strftime('%d/%m/%Y %H:%M') }}</td>
                 <td>
+                    {% if comment.is_approved %}
+                        <span class="badge bg-success">Approuvé</span>
+                    {% else %}
+                        <span class="badge bg-warning">En attente</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if not comment.is_approved %}
+                        <a href="{{ url_for('approve_comment', id=comment.id) }}" class="btn btn-success btn-sm">Approuver</a>
+                        <a href="{{ url_for('reject_comment', id=comment.id) }}" class="btn btn-warning btn-sm">Rejeter</a>
+                    {% endif %}
                     <a href="{{ url_for('delete_comment', id=comment.id) }}" class="btn btn-danger btn-sm" onclick="return confirm('Supprimer ce commentaire ?')">Supprimer</a>
                 </td>
             </tr>

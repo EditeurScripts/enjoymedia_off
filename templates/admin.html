@@ -101,14 +101,103 @@ document.addEventListener('DOMContentLoaded', function() {
         addModal.addEventListener('shown.bs.modal', function () {
             const modalButton = addModal.querySelector('button[id="toggle-code"]');
             if (modalButton) toggleCodeView(modalButton);
+            
+            // Initial update when modal opens
+            updateGooglePreview();
         });
+    }
+
+    // Attach Google preview listeners to inputs (available in DOM)
+    const titreInput = document.getElementById('titre');
+    const descriptionInput = document.getElementById('description');
+    
+    let lastTitreValue = titreInput ? titreInput.value : '';
+    let lastDescriptionValue = descriptionInput ? descriptionInput.value : '';
+    
+    function attachListeners(input) {
+        if (input) {
+            input.addEventListener('input', updateGooglePreview);
+            input.addEventListener('paste', updateGooglePreview);
+            input.addEventListener('change', updateGooglePreview);
+        }
+    }
+    
+    attachListeners(titreInput);
+    attachListeners(descriptionInput);
+    
+    // Periodic check for programmatic value changes
+    setInterval(function() {
+        let needsUpdate = false;
+        if (titreInput && titreInput.value !== lastTitreValue) {
+            lastTitreValue = titreInput.value;
+            needsUpdate = true;
+        }
+        if (descriptionInput && descriptionInput.value !== lastDescriptionValue) {
+            lastDescriptionValue = descriptionInput.value;
+            needsUpdate = true;
+        }
+        if (needsUpdate) {
+            updateGooglePreview();
+        }
+        
+        // Extract personalites from content
+        extractPersonalitesFromContent();
+    }, 300); // Check every 300ms
+
+    // Google preview update
+    function updateGooglePreview() {
+        const titreInput = document.getElementById('titre');
+        const descriptionInput = document.getElementById('description');
+        const titre = titreInput ? titreInput.value || 'Titre de l\'article apparaîtra ici' : 'Titre de l\'article apparaîtra ici';
+        const description = descriptionInput ? descriptionInput.value || 'Description de l\'article pour Google apparaîtra ici. Elle doit être attractive et contenir les mots clés principaux.' : 'Description de l\'article pour Google apparaîtra ici. Elle doit être attractive et contenir les mots clés principaux.';
+        const slug = titre ? titre.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') : 'article-slug';
+        
+        const googleTitle = document.getElementById('google-title');
+        const googleUrl = document.getElementById('google-url');
+        const googleDescription = document.getElementById('google-description');
+        
+        if (googleTitle) googleTitle.textContent = titre.length > 60 ? titre.substring(0, 57) + '...' : titre;
+        if (googleUrl) googleUrl.textContent = `enjoymedia.com/${slug}`;
+        if (googleDescription) googleDescription.textContent = description.length > 160 ? description.substring(0, 157) + '...' : description;
+    }
+
+    // Extract personalites from content and fill new_people field
+    function extractPersonalitesFromContent() {
+        const contenuEditor = document.getElementById('contenu-editor');
+        const contenuTextarea = document.getElementById('contenu-textarea');
+        const newPeopleInput = document.getElementById('new_people');
+        
+        if (!newPeopleInput) return;
+        
+        // Get content from the active editor
+        let content = '';
+        if (contenuTextarea && contenuTextarea.style.display !== 'none') {
+            content = contenuTextarea.value;
+        } else if (contenuEditor) {
+            content = contenuEditor.innerHTML;
+        }
+        
+        if (!content) return;
+        
+        // Extract personalites using regex
+        const personaliteRegex = /<personalite[^>]*>(.*?)<\/personalite>/gi;
+        const personalites = [];
+        let match;
+        
+        while ((match = personaliteRegex.exec(content)) !== null) {
+            const personalite = match[1].trim();
+            if (personalite && !personalites.includes(personalite)) {
+                personalites.push(personalite);
+            }
+        }
+        
+        // Update the new_people field
+        newPeopleInput.value = personalites.join(', ');
     }
 });
 </script>
 <h2>Tableau de bord - Enjoy média</h2>
-<p><a href="{{ url_for('logout') }}" class="btn btn-secondary">Se déconnecter</a> <a href="{{ url_for('manage_users') }}" class="btn btn-info">Gestion des utilisateurs</a> <a href="{{ url_for('manage_comments') }}" class="btn btn-warning">Gestion des commentaires</a> <a href="{{ url_for('manage_people') }}" class="btn btn-success">Gestion des personnes</a> <a href="{{ url_for('stats') }}" class="btn btn-primary">Statistiques</a> <a href="{{ url_for('stats_articles') }}" class="btn btn-dark">Stats Articles</a></p>
-
-<div class="row mb-4">
+                <p><a href="{{ url_for('logout') }}" class="btn btn-secondary">Se déconnecter</a> <a href="{{ url_for('manage_users') }}" class="btn btn-info">Gestion des utilisateurs</a> <a href="{{ url_for('manage_comments') }}" class="btn btn-warning">Gestion des commentaires</a> <a href="{{ url_for('manage_people') }}" class="btn btn-success">Gestion des personnes</a> <a href="{{ url_for('manage_notifications') }}" class="btn btn-info">Notifications</a> <a href="{{ url_for('stats') }}" class="btn btn-primary">Statistiques</a> <a href="{{ url_for('stats_articles') }}" class="btn btn-dark">Stats Articles</a></p><div class="row mb-4">
     <div class="col-md-3">
         <div class="card text-center bg-primary text-white">
             <div class="card-body">
@@ -216,83 +305,104 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <!-- Modal -->
 <div class="modal fade" id="addArticleModal" tabindex="-1" aria-labelledby="addArticleModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-fullscreen">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="addArticleModalLabel">Ajouter un nouvel article</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <form method="post" enctype="multipart/form-data">
-                    <div class="mb-3">
-                        <label for="titre" class="form-label">Titre</label>
-                        <input type="text" class="form-control" id="titre" name="titre" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="categorie" class="form-label">Catégorie</label>
-                        <select class="form-select" id="categorie" name="categorie" required>
-                            <option value="Mode">Mode</option>
-                            <option value="People">People</option>
-                            <option value="Divertissement">Divertissement</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label for="auteur" class="form-label">Auteur</label>
-                        <input type="text" class="form-control" id="auteur" name="auteur" value="{% if current_user.prenom or current_user.nom %}{{ current_user.prenom }} {{ current_user.nom }}{% else %}{{ current_user.username }}{% endif %}" readonly>
-                    </div>
-                    <div class="mb-3">
-                        <label for="date_publication" class="form-label">Date de publication</label>
-                        <input type="text" class="form-control" id="date_publication" name="date_publication" value="{{ datetime_now.strftime('%d/%m/%Y à %H:%M') }}" readonly>
-                    </div>
-                    <div class="mb-3">
-                        <label for="contenu" class="form-label">Contenu (HTML)</label>
-                        <div class="editor-container">
-                            <div class="toolbar mb-2">
-                                <button type="button" onclick="execCommand('bold')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-bold"></i></button>
-                                <button type="button" onclick="execCommand('italic')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-italic"></i></button>
-                                <button type="button" onclick="execCommand('underline')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-underline"></i></button>
-                                <button type="button" onclick="execCommand('insertUnorderedList')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-list-ul"></i></button>
-                                <button type="button" onclick="execCommand('insertOrderedList')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-list-ol"></i></button>
-                                <button type="button" onclick="execCommand('createLink', prompt('URL:'))" class="btn btn-sm btn-outline-secondary"><i class="fas fa-link"></i></button>
-                                <button type="button" id="toggle-code" onclick="toggleCodeView(this)" class="btn btn-sm btn-outline-secondary"><i class="fas fa-code"></i> Code</button>
+                <div class="container-fluid">
+                    <form method="post" enctype="multipart/form-data">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="titre" class="form-label">Titre</label>
+                                    <input type="text" class="form-control" id="titre" name="titre" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="categorie" class="form-label">Catégorie</label>
+                                    <select class="form-select" id="categorie" name="categorie" required>
+                                        <option value="Mode">Mode</option>
+                                        <option value="People">People</option>
+                                        <option value="Divertissement">Divertissement</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="auteur" class="form-label">Auteur</label>
+                                    <input type="text" class="form-control" id="auteur" name="auteur" value="{% if current_user.prenom or current_user.nom %}{{ current_user.prenom }} {{ current_user.nom }}{% else %}{{ current_user.username }}{% endif %}" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="date_publication" class="form-label">Date de publication</label>
+                                    <input type="text" class="form-control" id="date_publication" name="date_publication" value="{{ datetime_now.strftime('%d/%m/%Y à %H:%M') }}" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="description" class="form-label">Description (pour SEO)</label>
+                                    <input type="text" class="form-control" id="description" name="description" maxlength="300">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="keywords" class="form-label">Mots clés (séparés par des virgules)</label>
+                                    <input type="text" class="form-control" id="keywords" name="keywords" maxlength="200">
+                                </div>
                             </div>
-                            <div id="editor-container">
-                                <div id="contenu-editor" contenteditable="true" style="height: 300px; border: 1px solid #ccc; padding: 10px; overflow-y: auto;"></div>
-                                <textarea id="contenu-textarea" style="height: 300px; border: 1px solid #ccc; padding: 10px; display: none; width: 100%; font-family: monospace;" rows="15"></textarea>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="contenu" class="form-label">Contenu (HTML)</label>
+                                    <div class="editor-container">
+                                        <div class="toolbar mb-2">
+                                            <button type="button" onclick="execCommand('bold')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-bold"></i></button>
+                                            <button type="button" onclick="execCommand('italic')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-italic"></i></button>
+                                            <button type="button" onclick="execCommand('underline')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-underline"></i></button>
+                                            <button type="button" onclick="execCommand('insertUnorderedList')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-list-ul"></i></button>
+                                            <button type="button" onclick="execCommand('insertOrderedList')" class="btn btn-sm btn-outline-secondary"><i class="fas fa-list-ol"></i></button>
+                                            <button type="button" onclick="execCommand('createLink', prompt('URL:'))" class="btn btn-sm btn-outline-secondary"><i class="fas fa-link"></i></button>
+                                            <button type="button" id="toggle-code" onclick="toggleCodeView(this)" class="btn btn-sm btn-outline-secondary"><i class="fas fa-code"></i> Code</button>
+                                        </div>
+                                        <div id="editor-container">
+                                            <div id="contenu-editor" contenteditable="true" style="height: 300px; border: 1px solid #ccc; padding: 10px; overflow-y: auto;"></div>
+                                            <textarea id="contenu-textarea" style="height: 300px; border: 1px solid #ccc; padding: 10px; display: none; width: 100%; font-family: monospace;" rows="15"></textarea>
+                                        </div>
+                                        <input type="hidden" name="contenu" id="contenu">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="image_file" class="form-label">Uploader une image</label>
+                                    <input type="file" class="form-control" id="image_file" name="image_file" accept="image/*">
+                                </div>
+                                <div class="mb-3">
+                                    <h6>Aperçu sur Google Recherche</h6>
+                                    <div id="google-preview" class="border p-3 bg-light">
+                                        <div id="google-title" class="text-primary fw-bold" style="font-size: 18px;">Titre de l'article apparaîtra ici</div>
+                                        <div id="google-url" class="text-success" style="font-size: 14px;">enjoymedia.com/article-slug</div>
+                                        <div id="google-description" class="text-muted" style="font-size: 14px;">Description de l'article pour Google apparaîtra ici. Elle doit être attractive et contenir les mots clés principaux.</div>
+                                    </div>
+                                    <small class="form-text text-muted">Remplissez le titre et la description ci-dessus pour voir l'aperçu.</small>
+                                </div>
                             </div>
-                            <input type="hidden" name="contenu" id="contenu">
                         </div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="image_file" class="form-label">Uploader une image</label>
-                        <input type="file" class="form-control" id="image_file" name="image_file" accept="image/*">
-                    </div>
-                    <div class="mb-3">
-                        <label for="description" class="form-label">Description (pour SEO)</label>
-                        <input type="text" class="form-control" id="description" name="description" maxlength="300">
-                    </div>
-                    <div class="mb-3">
-                        <label for="keywords" class="form-label">Mots clés (séparés par des virgules)</label>
-                        <input type="text" class="form-control" id="keywords" name="keywords" maxlength="200">
-                    </div>
-                    <div class="mb-3">
-                        <label for="people" class="form-label">Personnes mentionnées (existantes)</label>
-                        <select multiple class="form-select" id="people" name="people">
-                            {% for person in persons %}
-                            <option value="{{ person.id }}">{{ person.prenom }} {{ person.nom }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label for="new_people" class="form-label">Ajouter de nouvelles personnes (séparées par des virgules)</label>
-                        <input type="text" class="form-control" id="new_people" name="new_people" placeholder="Ex: Jean Dupont, Marie Curie">
-                    </div>
-                    <div class="mb-3">
-                        <label for="tags" class="form-label">Tags (séparés par des virgules)</label>
-                        <input type="text" class="form-control" id="tags" name="tags" placeholder="Ex: fashion, celebrity, news">
-                    </div>
-                    <button type="submit" class="btn btn-primary">Ajouter l'article</button>
-                </form>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="mb-3">
+                                    <label for="people" class="form-label">Personnes mentionnées (existantes)</label>
+                                    <select multiple class="form-select" id="people" name="people">
+                                        {% for person in persons %}
+                                        <option value="{{ person.id }}">{{ person.prenom }} {{ person.nom }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="new_people" class="form-label">Ajouter de nouvelles personnes (séparées par des virgules)</label>
+                                    <input type="text" class="form-control" id="new_people" name="new_people" placeholder="Ex: Jean Dupont, Marie Curie">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="tags" class="form-label">Tags (séparés par des virgules)</label>
+                                    <input type="text" class="form-control" id="tags" name="tags" placeholder="Ex: fashion, celebrity, news">
+                                </div>
+                                <button type="submit" class="btn btn-primary">Ajouter l'article</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>

@@ -19,18 +19,67 @@ header h1 {
     color: #e6007e !important;
 }
 
+/* Dropdown menu - texte noir */
+.dropdown-menu .dropdown-item {
+    color: #000 !important;
+}
+
+.dropdown-menu .dropdown-item:hover {
+    color: #d1006d !important;
+    background-color: rgba(209, 0, 109, 0.1) !important;
+}
+
 .badge {
     background-color: #e6007e !important;
+}
+
+.btn {
+    color: #fff !important;
+}
+
+.btn:hover {
+    color: #fff !important;
+}
+
+/* Exception pour les boutons outline-warning (favoris) */
+.btn-outline-warning {
+    color: #ffc107 !important;
+}
+
+.btn-outline-warning:hover {
+    color: #fff !important;
+}
+
+/* Exception pour les boutons outline-secondary */
+.btn-outline-secondary {
+    color: #6c757d !important;
+}
+
+.btn-outline-secondary:hover {
+    color: #fff !important;
 }
 
 .btn-primary {
     background-color: #e6007e;
     border-color: #e6007e;
+    color: #fff !important;
 }
 
 .btn-primary:hover {
     background-color: #d1006d;
     border-color: #d1006d;
+    color: #fff !important;
+}
+
+.btn-outline-primary {
+    color: #d1006d !important;
+    border-color: #d1006d !important;
+}
+
+.btn-outline-primary:hover {
+    background-color: #d1006d !important;
+    border-color: #d1006d !important;
+    color: #fff !important;
 }
 
 .hero-section h1 {
@@ -63,8 +112,23 @@ header h1 {
 /* Supprimer le soulignement des liens */
 a {
     text-decoration: none !important;
+    color: #d1006d !important;
 }
 
 a:hover {
     text-decoration: none !important;
+    color: #d1006d !important;
+}
+
+/* Couleur des titres H1, H2, H3 */
+h1, h2, h3 {
+    color: #d1006d !important;
+}
+
+/* Pagination active */
+.active > .page-link,
+.page-link.active {
+    background-color: #d1006d !important;
+    border-color: #d1006d !important;
+    color: #fff !important;
 }

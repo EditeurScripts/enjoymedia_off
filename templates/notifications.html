@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications - Enjoy Media{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1><i class="fas fa-bell me-2"></i>Notifications</h1>
+                <button id="markAllRead" class="btn btn-outline-primary">
+                    <i class="fas fa-check-double me-1"></i>Marquer tout comme lu
+                </button>
+            </div>
+
+            {% if notifications.items %}
+                <div id="notifications-list">
+                    {% for notification in notifications.items %}
+                    <div class="card mb-3 notification-card {% if not notification.is_read %}border-primary{% endif %}"
+                         data-notification-id="{{ notification.id }}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center mb-2">
+                                        {% if notification.type == 'comment' %}
+                                            <i class="fas fa-comment text-info me-2"></i>
+                                        {% elif notification.type == 'reply' %}
+                                            <i class="fas fa-reply text-success me-2"></i>
+                                        {% elif notification.type == 'like' %}
+                                            <i class="fas fa-heart text-danger me-2"></i>
+                                        {% elif notification.type == 'favorite' %}
+                                            <i class="fas fa-star text-warning me-2"></i>
+                                        {% else %}
+                                            <i class="fas fa-bell text-secondary me-2"></i>
+                                        {% endif %}
+                                        <small class="text-muted">
+                                            {{ notification.created_at.strftime('%d/%m/%Y %H:%M') }}
+                                        </small>
+                                    </div>
+                                    <p class="mb-2">{{ notification.message }}</p>
+                                    {% if notification.data %}
+                                        {% if notification.type in ['comment', 'reply', 'like', 'favorite'] and notification.data.post_slug %}
+                                            <a href="{{ url_for('article', slug=notification.data.post_slug) }}"
+                                               class="btn btn-sm btn-outline-primary">
+                                                Voir l'article
+                                            </a>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                                {% if not notification.is_read %}
+                                <button class="btn btn-sm btn-outline-secondary mark-read-btn"
+                                        data-notification-id="{{ notification.id }}">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if notifications.has_prev or notifications.has_next %}
+                <nav aria-label="Navigation des notifications">
+                    <ul class="pagination justify-content-center">
+                        {% if notifications.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('notifications', page=notifications.prev_num) }}">
+                                Précédent
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Précédent</span>
+                        </li>
+                        {% endif %}
+
+                        {% for page_num in notifications.iter_pages() %}
+                            {% if page_num %}
+                                {% if page_num == notifications.page %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page_num }}</span>
+                                </li>
+                                {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('notifications', page=page_num) }}">{{ page_num }}</a>
+                                </li>
+                                {% endif %}
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if notifications.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('notifications', page=notifications.next_num) }}">
+                                Suivant
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Suivant</span>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">Aucune notification</h4>
+                    <p class="text-muted">Vous n'avez pas encore de notifications.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal de notification temps réel -->
+<div class="modal fade" id="notificationModal" tabindex="-1" aria-labelledby="notificationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="notificationModalLabel">
+                    <i class="fas fa-bell me-2"></i>Nouvelle notification
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body" id="notificationContent">
+                <!-- Le contenu sera rempli dynamiquement -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                <button type="button" class="btn btn-primary" id="viewNotificationBtn">Voir</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialiser SocketIO
+    const socket = io();
+
+    socket.on('connect', function() {
+        console.log('Connecté aux notifications temps réel');
+    });
+
+    socket.on('notification', function(data) {
+        console.log('Nouvelle notification:', data);
+
+        // Afficher la modal de notification
+        showNotificationModal(data);
+
+        // Ajouter la notification à la liste si on est sur la page des notifications
+        if (window.location.pathname === '/notifications') {
+            addNotificationToList(data);
+        }
+
+        // Mettre à jour le compteur de notifications dans la navbar si elle existe
+        updateNotificationBadge();
+    });
+
+    // Marquer une notification comme lue
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('mark-read-btn') || e.target.closest('.mark-read-btn')) {
+            const btn = e.target.classList.contains('mark-read-btn') ? e.target : e.target.closest('.mark-read-btn');
+            const notificationId = btn.dataset.notificationId;
+
+            fetch(`/api/notifications/${notificationId}/read`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Marquer visuellement comme lue
+                    const card = btn.closest('.notification-card');
+                    card.classList.remove('border-primary');
+                    btn.remove();
+                    updateNotificationBadge();
+                }
+            })
+            .catch(error => console.error('Erreur:', error));
+        }
+    });
+
+    // Marquer toutes les notifications comme lues
+    document.getElementById('markAllRead').addEventListener('click', function() {
+        fetch('/api/notifications/mark_all_read', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Marquer toutes les cartes comme lues
+                document.querySelectorAll('.notification-card').forEach(card => {
+                    card.classList.remove('border-primary');
+                });
+                document.querySelectorAll('.mark-read-btn').forEach(btn => {
+                    btn.remove();
+                });
+                updateNotificationBadge();
+            }
+        })
+        .catch(error => console.error('Erreur:', error));
+    });
+
+    function showNotificationModal(notification) {
+        const modal = new bootstrap.Modal(document.getElementById('notificationModal'));
+        const content = document.getElementById('notificationContent');
+        const viewBtn = document.getElementById('viewNotificationBtn');
+
+        content.innerHTML = `<p>${notification.message}</p>`;
+
+        if (notification.data && notification.data.post_slug) {
+            viewBtn.onclick = function() {
+                window.location.href = `/article/${notification.data.post_slug}`;
+            };
+            viewBtn.style.display = 'inline-block';
+        } else {
+            viewBtn.style.display = 'none';
+        }
+
+        modal.show();
+
+        // Auto-hide after 5 seconds
+        setTimeout(() => {
+            modal.hide();
+        }, 5000);
+    }
+
+    function addNotificationToList(notification) {
+        const list = document.getElementById('notifications-list');
+        if (!list) return;
+
+        const card = document.createElement('div');
+        card.className = 'card mb-3 notification-card border-primary';
+        card.setAttribute('data-notification-id', notification.id);
+
+        const iconClass = getNotificationIcon(notification.type);
+
+        card.innerHTML = `
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas ${iconClass} me-2"></i>
+                            <small class="text-muted">À l'instant</small>
+                        </div>
+                        <p class="mb-2">${notification.message}</p>
+                        ${notification.data && notification.data.post_slug ?
+                            `<a href="/article/${notification.data.post_slug}" class="btn btn-sm btn-outline-primary">Voir l'article</a>` :
+                            ''}
+                    </div>
+                    <button class="btn btn-sm btn-outline-secondary mark-read-btn" data-notification-id="${notification.id}">
+                        <i class="fas fa-check"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+
+        list.insertBefore(card, list.firstChild);
+    }
+
+    function getNotificationIcon(type) {
+        const icons = {
+            'comment': 'fa-comment text-info',
+            'reply': 'fa-reply text-success',
+            'like': 'fa-heart text-danger',
+            'favorite': 'fa-star text-warning'
+        };
+        return icons[type] || 'fa-bell text-secondary';
+    }
+
+    function updateNotificationBadge() {
+        // Cette fonction peut être étendue pour mettre à jour un badge dans la navbar
+        console.log('Mise à jour du badge de notifications');
+    }
+});
+</script>
+{% endblock %}

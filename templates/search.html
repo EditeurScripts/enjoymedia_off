@@ -2,32 +2,422 @@
 
 {% block title %}Recherche - Enjoy média{% endblock %}
 
+{% block head %}
+<style>
+.suggestion-item {
+    border-bottom: 1px solid #f0f0f0;
+    transition: background-color 0.2s;
+}
+
+.suggestion-item:hover,
+.suggestion-item.active {
+    background-color: #f8f9fa;
+}
+
+.suggestion-item:last-child {
+    border-bottom: none;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container mt-5">
-    <h1 class="mb-4">Résultats de recherche</h1>
-    {% if query %}
-    <p class="text-muted">Résultats pour "<strong>{{ query }}</strong>"</p>
-    {% endif %}
+    <h1 class="mb-4">🔍 Recherche avancée</h1>
+
+    <!-- Formulaire de recherche avancée -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-filter"></i> Filtres de recherche</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" id="searchForm" class="row g-3">
+                <!-- Recherche textuelle -->
+                <div class="col-md-8">
+                    <label for="q" class="form-label fw-bold">🔤 Mots-clés</label>
+                    <div class="position-relative">
+                        <input type="text" class="form-control" id="q" name="q" value="{{ query }}"
+                               placeholder="Titre, contenu, description, mots-clés..." autocomplete="off">
+                        <div id="suggestions" class="position-absolute top-100 start-0 w-100 bg-white border rounded shadow-sm d-none" style="z-index: 1000; max-height: 200px; overflow-y: auto;">
+                            <!-- Suggestions will be populated here -->
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="search_comments" name="search_comments"
+                               value="true" {% if search_comments %}checked{% endif %}>
+                        <label class="form-check-label" for="search_comments">
+                            🔍 Inclure les commentaires
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Filtres de base -->
+                <div class="col-md-3">
+                    <label for="categorie" class="form-label fw-bold">📂 Catégorie</label>
+                    <select class="form-select" id="categorie" name="categorie">
+                        <option value="">Toutes les catégories</option>
+                        <option value="Mode" {% if categorie == 'Mode' %}selected{% endif %}>Mode</option>
+                        <option value="People" {% if categorie == 'People' %}selected{% endif %}>People</option>
+                        <option value="Divertissement" {% if categorie == 'Divertissement' %}selected{% endif %}>Divertissement</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="auteur" class="form-label fw-bold">👤 Auteur</label>
+                    <input type="text" class="form-control" id="auteur" name="auteur" value="{{ auteur }}"
+                           placeholder="Nom de l'auteur">
+                </div>
+                <div class="col-md-3">
+                    <label for="tag" class="form-label fw-bold">🏷️ Tag</label>
+                    <input type="text" class="form-control" id="tag" name="tag" value="{{ tag }}"
+                           placeholder="Tag spécifique">
+                </div>
+                <div class="col-md-3">
+                    <label for="period" class="form-label fw-bold">⏰ Période</label>
+                    <select class="form-select" id="period" name="period">
+                        <option value="">Toutes les périodes</option>
+                        <option value="week" {% if period == 'week' %}selected{% endif %}>📅 Cette semaine</option>
+                        <option value="month" {% if period == 'month' %}selected{% endif %}>📆 Ce mois</option>
+                        <option value="year" {% if period == 'year' %}selected{% endif %}>📊 Cette année</option>
+                    </select>
+                </div>
+
+                <!-- Dates personnalisées -->
+                <div class="col-md-3">
+                    <label for="date_from" class="form-label fw-bold">📅 Date début</label>
+                    <input type="date" class="form-control" id="date_from" name="date_from" value="{{ date_from }}">
+                </div>
+                <div class="col-md-3">
+                    <label for="date_to" class="form-label fw-bold">📅 Date fin</label>
+                    <input type="date" class="form-control" id="date_to" name="date_to" value="{{ date_to }}">
+                </div>
+
+                <!-- Filtres de popularité -->
+                <div class="col-md-3">
+                    <label for="min_likes" class="form-label fw-bold">👍 Likes minimum</label>
+                    <input type="number" class="form-control" id="min_likes" name="min_likes"
+                           value="{{ min_likes }}" min="0" placeholder="0">
+                </div>
+                <div class="col-md-3">
+                    <label for="min_comments" class="form-label fw-bold">💬 Commentaires minimum</label>
+                    <input type="number" class="form-control" id="min_comments" name="min_comments"
+                           value="{{ min_comments }}" min="0" placeholder="0">
+                </div>
+
+                <!-- Tri -->
+                <div class="col-md-6">
+                    <label for="sort" class="form-label fw-bold">🔄 Trier par</label>
+                    <select class="form-select" id="sort" name="sort">
+                        <option value="relevance" {% if sort_by == 'relevance' %}selected{% endif %}>Pertinence</option>
+                        <option value="date" {% if sort_by == 'date' %}selected{% endif %}>📅 Date (plus récent)</option>
+                        <option value="popularity" {% if sort_by == 'popularity' %}selected{% endif %}>👍 Popularité (likes)</option>
+                        <option value="comments" {% if sort_by == 'comments' %}selected{% endif %}>💬 Commentaires</option>
+                    </select>
+                </div>
+
+                <!-- Boutons -->
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-search"></i> Rechercher
+                    </button>
+                    <a href="{{ url_for('search') }}" class="btn btn-outline-secondary btn-lg ms-2">
+                        <i class="fas fa-undo"></i> Réinitialiser
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Résultats -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">
+            📊 Résultats
+            {% if posts %}
+                <span class="badge bg-primary fs-6">{{ posts|length }} résultat(s)</span>
+            {% endif %}
+        </h2>
+        {% if posts %}
+        <div class="d-flex gap-2">
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleView('grid')">
+                    <i class="fas fa-th"></i> Grille
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleView('list')">
+                    <i class="fas fa-list"></i> Liste
+                </button>
+            </div>
+            {% if current_user.is_authenticated %}
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-success btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                    <i class="fas fa-download"></i> Exporter
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" href="{{ url_for('export_search') }}?{{ request.query_string.decode() }}&format=csv">
+                        <i class="fas fa-file-csv"></i> CSV</a></li>
+                    <li><a class="dropdown-item" href="{{ url_for('export_search') }}?{{ request.query_string.decode() }}&format=json">
+                        <i class="fas fa-file-code"></i> JSON</a></li>
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
     {% if posts %}
-    <div class="row">
-        {% for post in posts %}
-        <div class="col-md-4 mb-4">
-            <div class="card h-100">
-                {% if post.image_url %}
-                <img src="/static/{{ post.image_url }}" class="card-img-top" alt="{{ post.titre }}">
-                {% endif %}
-                <div class="card-body">
-                    <span class="badge bg-primary mb-2">{{ post.categorie }}</span>
-                    <h5 class="card-title fw-bold">{{ post.titre }}</h5>
-                    <p class="card-text">{{ post.contenu|striptags|truncate(100) }}</p>
-                    <a href="{{ url_for('article', slug=post.slug) }}" class="btn btn-primary">Lire plus</a>
+        <!-- Résumé des filtres actifs -->
+        <div class="alert alert-info">
+            <strong>Filtres actifs :</strong>
+            {% if query %}<span class="badge bg-primary me-1">🔤 "{{ query }}"</span>{% endif %}
+            {% if categorie %}<span class="badge bg-success me-1">📂 {{ categorie }}</span>{% endif %}
+            {% if auteur %}<span class="badge bg-info me-1">👤 {{ auteur }}</span>{% endif %}
+            {% if tag %}<span class="badge bg-warning me-1">🏷️ {{ tag }}</span>{% endif %}
+            {% if period %}<span class="badge bg-secondary me-1">⏰ {{ {'week': 'Cette semaine', 'month': 'Ce mois', 'year': 'Cette année'}[period] }}</span>{% endif %}
+            {% if date_from or date_to %}
+                <span class="badge bg-dark me-1">📅 {{ date_from or '...' }} - {{ date_to or '...' }}</span>
+            {% endif %}
+            {% if min_likes %}<span class="badge bg-danger me-1">👍 ≥{{ min_likes }}</span>{% endif %}
+            {% if min_comments %}<span class="badge bg-danger me-1">💬 ≥{{ min_comments }}</span>{% endif %}
+            {% if search_comments %}<span class="badge bg-light text-dark me-1">🔍 Dans commentaires</span>{% endif %}
+        </div>
+
+        <!-- Vue grille -->
+        <div id="results-grid" class="row">
+            {% for post in posts %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100">
+                    {% if post.image_url %}
+                        <img src="{{ url_for('static', filename='uploads/' + post.image_url) }}"
+                             class="card-img-top" alt="{{ post.titre }}"
+                             style="height: 200px; object-fit: cover;">
+                    {% else %}
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center"
+                             style="height: 200px;">
+                            <i class="fas fa-image fa-3x text-muted"></i>
+                        </div>
+                    {% endif %}
+                    <div class="card-body d-flex flex-column">
+                        <span class="badge bg-primary mb-2">{{ post.categorie }}</span>
+                        <h5 class="card-title">
+                            <a href="{{ url_for('article', slug=post.slug) }}" class="text-decoration-none">
+                                {{ post.titre }}
+                            </a>
+                        </h5>
+                        <p class="card-text text-muted small flex-grow-1">
+                            {{ post.description or post.contenu|striptags|truncate(100) }}
+                        </p>
+                        <div class="mt-auto">
+                            <small class="text-muted d-block">
+                                👤 {{ post.auteur.prenom }} {{ post.auteur.nom }} •
+                                📅 {{ post.date_publication.strftime('%d/%m/%Y') }}
+                            </small>
+                            <div class="mt-2">
+                                {% set likes = post.likes|selectattr('type', 'equalto', 'like')|list|length %}
+                                {% set dislikes = post.likes|selectattr('type', 'equalto', 'dislike')|list|length %}
+                                {% set comments_count = post.comments|selectattr('is_approved', 'equalto', True)|list|length %}
+                                <span class="badge bg-success me-1">👍 {{ likes }}</span>
+                                <span class="badge bg-danger me-1">👎 {{ dislikes }}</span>
+                                <span class="badge bg-info">💬 {{ comments_count }}</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
+            {% endfor %}
         </div>
-        {% endfor %}
-    </div>
+
+        <!-- Vue liste (cachée par défaut) -->
+        <div id="results-list" class="d-none">
+            <div class="list-group">
+                {% for post in posts %}
+                <div class="list-group-item">
+                    <div class="d-flex w-100 justify-content-between">
+                        <div class="flex-grow-1">
+                            <h5 class="mb-1">
+                                <a href="{{ url_for('article', slug=post.slug) }}" class="text-decoration-none">
+                                    {{ post.titre }}
+                                </a>
+                            </h5>
+                            <p class="mb-1 text-muted">
+                                {{ post.description or post.contenu|striptags|truncate(200) }}
+                            </p>
+                            <small class="text-muted">
+                                👤 {{ post.auteur.prenom }} {{ post.auteur.nom }} •
+                                📅 {{ post.date_publication.strftime('%d/%m/%Y') }} •
+                                📂 {{ post.categorie }}
+                                {% if post.tags %}
+                                    {% for tag in post.tags %}
+                                        <span class="badge bg-light text-dark ms-1">{{ tag.name }}</span>
+                                    {% endfor %}
+                                {% endif %}
+                            </small>
+                        </div>
+                        <div class="text-end ms-3">
+                            {% set likes = post.likes|selectattr('type', 'equalto', 'like')|list|length %}
+                            {% set dislikes = post.likes|selectattr('type', 'equalto', 'dislike')|list|length %}
+                            {% set comments_count = post.comments|selectattr('is_approved', 'equalto', True)|list|length %}
+                            <div class="mb-2">
+                                <span class="badge bg-success">👍 {{ likes }}</span>
+                                <span class="badge bg-danger ms-1">👎 {{ dislikes }}</span>
+                                <span class="badge bg-info ms-1">💬 {{ comments_count }}</span>
+                            </div>
+                            {% if post.image_url %}
+                                <img src="{{ url_for('static', filename='uploads/' + post.image_url) }}"
+                                     class="img-thumbnail" alt="{{ post.titre }}"
+                                     style="width: 80px; height: 60px; object-fit: cover;">
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
     {% else %}
-    <p>Aucun article trouvé pour votre recherche.</p>
+        <div class="text-center mt-5">
+            <i class="fas fa-search fa-4x text-muted mb-3"></i>
+            <h3 class="text-muted">Aucun résultat trouvé</h3>
+            <p class="text-muted">Essayez de modifier vos critères de recherche.</p>
+            <a href="{{ url_for('search') }}" class="btn btn-primary">Nouvelle recherche</a>
+        </div>
     {% endif %}
 </div>
+
+{% block scripts %}
+<script>
+// Fonction pour basculer entre vue grille et liste
+function toggleView(viewType) {
+    const gridView = document.getElementById('results-grid');
+    const listView = document.getElementById('results-list');
+    const gridBtn = document.querySelector('[onclick="toggleView(\'grid\')"]');
+    const listBtn = document.querySelector('[onclick="toggleView(\'list\')"]');
+
+    if (viewType === 'grid') {
+        gridView.classList.remove('d-none');
+        listView.classList.add('d-none');
+        gridBtn.classList.add('active');
+        listBtn.classList.remove('active');
+    } else {
+        gridView.classList.add('d-none');
+        listView.classList.remove('d-none');
+        gridBtn.classList.remove('active');
+        listBtn.classList.add('active');
+    }
+}
+
+// Auto-submit du formulaire quand la période change
+document.getElementById('period').addEventListener('change', function() {
+    if (this.value) {
+        // Désactiver les dates personnalisées si une période est sélectionnée
+        document.getElementById('date_from').value = '';
+        document.getElementById('date_to').value = '';
+    }
+    document.getElementById('searchForm').submit();
+});
+
+// Désactiver la période si des dates personnalisées sont saisies
+document.getElementById('date_from').addEventListener('change', function() {
+    if (this.value) {
+        document.getElementById('period').value = '';
+    }
+});
+
+document.getElementById('date_to').addEventListener('change', function() {
+    if (this.value) {
+        document.getElementById('period').value = '';
+    }
+});
+
+// Suggestions de recherche
+let suggestionTimeout;
+const searchInput = document.getElementById('q');
+const suggestionsDiv = document.getElementById('suggestions');
+
+searchInput.addEventListener('input', function() {
+    const query = this.value.trim();
+    clearTimeout(suggestionTimeout);
+
+    if (query.length < 2) {
+        suggestionsDiv.classList.add('d-none');
+        return;
+    }
+
+    suggestionTimeout = setTimeout(() => {
+        fetch(`/api/search-suggestions?q=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(data => {
+                showSuggestions(data);
+            })
+            .catch(error => {
+                console.error('Erreur lors de la récupération des suggestions:', error);
+            });
+    }, 300);
+});
+
+function showSuggestions(suggestions) {
+    if (!suggestions || suggestions.length === 0) {
+        suggestionsDiv.classList.add('d-none');
+        return;
+    }
+
+    suggestionsDiv.innerHTML = '';
+    suggestions.forEach(suggestion => {
+        const div = document.createElement('div');
+        div.className = 'p-2 cursor-pointer suggestion-item';
+        div.style.cursor = 'pointer';
+        div.innerHTML = `
+            <div class="d-flex align-items-center">
+                <i class="fas fa-search text-muted me-2"></i>
+                <span>${suggestion.text}</span>
+                <small class="text-muted ms-auto">${suggestion.type}</small>
+            </div>
+        `;
+        div.addEventListener('click', () => {
+            searchInput.value = suggestion.text;
+            suggestionsDiv.classList.add('d-none');
+            document.getElementById('searchForm').submit();
+        });
+        suggestionsDiv.appendChild(div);
+    });
+
+    suggestionsDiv.classList.remove('d-none');
+}
+
+// Fermer les suggestions quand on clique ailleurs
+document.addEventListener('click', function(e) {
+    if (!searchInput.contains(e.target) && !suggestionsDiv.contains(e.target)) {
+        suggestionsDiv.classList.add('d-none');
+    }
+});
+
+// Navigation au clavier dans les suggestions
+searchInput.addEventListener('keydown', function(e) {
+    const items = suggestionsDiv.querySelectorAll('.suggestion-item');
+    let activeItem = suggestionsDiv.querySelector('.suggestion-item.active');
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (!activeItem && items.length > 0) {
+            items[0].classList.add('active');
+        } else if (activeItem && activeItem.nextElementSibling) {
+            activeItem.classList.remove('active');
+            activeItem.nextElementSibling.classList.add('active');
+        }
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (activeItem && activeItem.previousElementSibling) {
+            activeItem.classList.remove('active');
+            activeItem.previousElementSibling.classList.add('active');
+        }
+    } else if (e.key === 'Enter' && activeItem) {
+        e.preventDefault();
+        activeItem.click();
+    } else if (e.key === 'Escape') {
+        suggestionsDiv.classList.add('d-none');
+    }
+});
+</script>
+{% endblock %}
 {% endblock %}

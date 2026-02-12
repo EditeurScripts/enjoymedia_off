@@ -45,6 +45,12 @@
         <label for="photo_file" class="form-label">Uploader une photo de profil</label>
         <input type="file" class="form-control" id="photo_file" name="photo_file" accept="image/*">
     </div>
+    <div class="mb-3 form-check">
+        <input type="checkbox" class="form-check-input" id="is_admin" name="is_admin">
+        <label class="form-check-label" for="is_admin">
+            Administrateur (accès à l'interface d'administration)
+        </label>
+    </div>
     <button type="submit" class="btn btn-primary">Ajouter</button>
     <a href="{{ url_for('manage_users') }}" class="btn btn-secondary">Annuler</a>
 </form>

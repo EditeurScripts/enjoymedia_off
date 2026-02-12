@@ -1,0 +1,11 @@
+Flask
+Flask-SQLAlchemy
+Flask-Login
+Pillow
+python-slugify
+Werkzeug
+python-dotenv
+pytest
+pytest-flask
+pytest-cov
+Flask-Caching

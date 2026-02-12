@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Erreur interne - Enjoy média{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <h1 class="display-1">500</h1>
+            <h2>Erreur interne du serveur</h2>
+            <p class="lead">Une erreur inattendue s'est produite. Veuillez réessayer plus tard.</p>
+            <a href="{{ url_for('index') }}" class="btn btn-primary">Retour à l'accueil</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
